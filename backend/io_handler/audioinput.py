@@ -1,8 +1,10 @@
 from abc import abstractmethod
+from typing import Self
+import numpy as np
 
 class AudioInput:
     @abstractmethod
-    def __enter__(self) -> AudioInput:
+    def __enter__(self) -> Self:
         pass
 
     @abstractmethod
@@ -10,6 +12,6 @@ class AudioInput:
         pass
 
     @abstractmethod
-    def read(self) -> bytes:
+    def read(self, num_samples: int) -> np.ndarray:
         pass
 

@@ -1,20 +1,15 @@
 from frontend import NetworkHandler
-from backend.io_handler import AudioSaver, AudioOpener 
-from backend.modem import demodulate, modulate
+import backend
 
-def mainloop(Net):
+def mainloop(Net: NetworkHandler):
+    backend.mainloop()
     while True:
         message = Net.poll()
         if message is None:
             continue
-        signal = modulate(message)
 
-        with AudioSaver() as stream:
-            stream.write(signal)
-
-        with AudioOpener() as stream:
-            audio = stream.read()
-            print(demodulate(audio))
+        backend.mod_queue.put(message)
 
 with NetworkHandler() as Net:
     mainloop(Net)
+
