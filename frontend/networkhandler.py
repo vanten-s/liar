@@ -1,5 +1,7 @@
-from scapy.all import Ether, get_if_hwaddr
+from scapy.all import get_if_hwaddr
+from scapy.layers.l2 import Ether
 from scapy.layers.tuntap import TunTapInterface
+import scapy.packet as packet
 import socket
 import fcntl
 import struct
@@ -24,27 +26,33 @@ def bring_interface_up(name):
 
 class NetworkHandler:
     mac_address = "00:00:00:00:00:00"
-    def __init__(self, name="RFtap0"):
-        self.name = name
+    def __init__(self, name: str = "rftap0"):
+        self.name: str = name
 
         self.tap: TunTapInterface = TunTapInterface(name, mode_tun=False)
 
         time.sleep(1) # hack interface tar tid att registrera TODO: hitta lösning
         bring_interface_up(self.name)
         self.mac_address = get_if_hwaddr(self.name)
+        self.known_macs: list[str] = ["ff:ff:ff:ff:ff:ff"]
 
     def poll(self):
         pkt = self.tap.recv()
 
         if pkt is None or not pkt.haslayer(Ether):
             return
-        
-        if pkt[Ether].src.lower() == self.mac_address.lower():
-            pass
 
-        pkt.show()
+        if not pkt[Ether].dst.lower() in self.known_macs:
+            return
+
+        _ = pkt.show()
 
         return bytes(pkt)
+
+    def pinject(self, data: bytes):
+        p = Ether(data)
+        self.known_macs.append(p.src.lower())
+        _ = self.tap.send(p)
         
     def get_mac_address(self):
         return self.mac_address
@@ -53,7 +61,6 @@ class NetworkHandler:
     def close(self):
         if self.tap:
             self.tap.close()
-            self.tap = None
 
     def __enter__(self):
         return self

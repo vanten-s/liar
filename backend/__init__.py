@@ -64,6 +64,4 @@ def demodulation_loop(stream: AudioInput):
 
             message = demodulate(chunk)
             demod_queue.put(message)
-            print(message)
-            print("Listening...")
 
